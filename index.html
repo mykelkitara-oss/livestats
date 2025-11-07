@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jay’s Wheel Repair — Ultimate Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --gold:#ffd700;
+  --accent:#ffb400;
+  --bg1:#0b0b0b;
+  --bg2:#1a1a1a;
+  --card:rgba(255,255,255,0.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"Poppins",sans-serif;
+  background:radial-gradient(circle at 25% 25%,var(--bg1),var(--bg2));
+  color:var(--gold);
+  overflow-x:hidden;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:url("https://assets.codepen.io/4377/stars.svg");
+  background-size:cover;
+  opacity:.1;
+  animation:moveBg 60s linear infinite;
+  z-index:-1;
+}
+@keyframes moveBg{from{background-position:0 0}to{background-position:100% 100%}}
+
+#topbar{
+  background:rgba(255,215,0,0.05);
+  border-bottom:1px solid rgba(255,215,0,0.2);
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 24px;
+}
+#topbar h1{text-shadow:0 0 8px var(--gold);font-size:20px;}
+.container{display:grid;grid-template-columns:2fr 1fr;gap:20px;padding:20px;}
+.card{
+  background:var(--card);
+  border:1px solid rgba(255,215,0,0.15);
+  border-radius:12px;
+  padding:16px;margin-bottom:20px;
+}
+.card h3{margin-bottom:10px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}
+.stat{background:rgba(255,255,255,0.08);border-radius:8px;padding:12px;text-align:center;}
+.stat span{font-size:22px;font-weight:700;display:block;}
+.chart-container{height:200px;}
+table{width:100%;border-collapse:collapse;font-size:13px;color:var(--gold);}
+th,td{border-bottom:1px solid rgba(255,215,0,0.15);padding:6px;text-align:left;}
+#ai-feed{height:180px;overflow-y:auto;background:rgba(0,0,0,0.3);border-radius:8px;
+  padding:10px;font-size:14px;}
+#chat{position:fixed;bottom:20px;right:20px;width:320px;background:rgba(0,0,0,0.6);
+  border:1px solid rgba(255,215,0,0.2);border-radius:10px;padding:10px;font-size:14px;}
+#chatLog{height:150px;overflow-y:auto;margin-bottom:6px;}
+#chatInput{width:100%;border:none;padding:8px;border-radius:6px;background:rgba(255,255,255,0.1);color:var(--gold);}
+footer{text-align:center;padding:10px;font-size:12px;color:rgba(255,215,0,0.6);}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <h1>Jay’s Wheel Repair — Ultimate Command Center</h1>
+  <div>Updated: <span id="time">--:--:--</span></div>
+</div>
+
+<div class="container">
+  <!-- LEFT SIDE -->
+  <div>
+    <div class="card">
+      <h3>📊 Live Shop Stats</h3>
+      <div class="stats-grid">
+        <div class="stat"><h4>Jobs Completed</h4><span id="jobs">16</span></div>
+        <div class="stat"><h4>Revenue</h4><span id="rev">$7,450</span></div>
+        <div class="stat"><h4>New Leads</h4><span id="leads">12</span></div>
+        <div class="stat"><h4>Appointments</h4><span id="appt">5</span></div>
+        <div class="stat"><h4>Walk-ins</h4><span id="walk">3</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>💹 Revenue Trend</h3>
+      <div class="chart-container"><canvas id="revChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>🧾 Daily Job Volume</h3>
+      <div class="chart-container"><canvas id="jobsChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>📦 Inventory Overview</h3>
+      <table id="inventory">
+        <thead><tr><th>Part</th><th>Stock</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>20" Chrome Cap</td><td>3</td><td>Low</td></tr>
+          <tr><td>19x8 Gloss Rim</td><td>2</td><td>Reorder</td></tr>
+          <tr><td>Machined Spray</td><td>12</td><td>OK</td></tr>
+          <tr><td>OEM Lug Kit</td><td>5</td><td>Low</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>📈 Mock Stock Feed</h3>
+      <table id="stocks">
+        <thead><tr><th>Ticker</th><th>Price</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td>GM</td><td>$42.14</td><td>+0.6%</td></tr>
+          <tr><td>F</td><td>$12.30</td><td>-0.3%</td></tr>
+          <tr><td>TSLA</td><td>$195.25</td><td>+1.4%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RIGHT SIDE -->
+  <div>
+    <div class="card">
+      <h3>🌤️ Local Weather (Mock)</h3>
+      <p id="weather">Sunny — 75°F — Light breeze</p>
+    </div>
+
+    <div class="card">
+      <h3>👷 Worker Clock In/Out</h3>
+      <table id="workers">
+        <thead><tr><th>Name</th><th>Status</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>Mike</td><td>In</td><td>8:03 AM</td></tr>
+          <tr><td>Tasha</td><td>In</td><td>8:05 AM</td></tr>
+          <tr><td>Jordan</td><td>Out</td><td>12:10 PM</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>🚗 Customer Walk-ins & Appointments</h3>
+      <table id="customers">
+        <thead><tr><th>Customer</th><th>Service</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Maria T.</td><td>Rim Polish</td><td>Waiting</td></tr>
+          <tr><td>Jeff L.</td><td>Refinish</td><td>In Service</td></tr>
+          <tr><td>Sam K.</td><td>Coating</td><td>Completed</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>🤖 AI Automations Feed</h3>
+      <div id="ai-feed"></div>
+    </div>
+
+    <div class="card">
+      <h3>🧠 AI Summary</h3>
+      <p id="aiSummary">Willie AI: “System optimal. No pending delays.”</p>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT BOX -->
+<div id="chat">
+  <div id="chatLog"></div>
+  <input id="chatInput" placeholder="Ask Willie...">
+</div>
+
+<footer>©2025 Jay’s Wheel Repair — Mock Command Dashboard</footer>
+
+<script>
+// ---------- CLOCK ----------
+function clock(){
+  document.getElementById('time').textContent=new Date().toLocaleTimeString();
+}
+setInterval(clock,1000);clock();
+
+// ---------- RANDOM UTIL ----------
+const rand=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+
+// ---------- STATS ----------
+setInterval(()=>{
+  document.getElementById('jobs').textContent=rand(14,22);
+  document.getElementById('rev').textContent='$'+(7000+rand(0,1500)).toLocaleString();
+  document.getElementById('leads').textContent=rand(10,18);
+  document.getElementById('appt').textContent=rand(3,8);
+  document.getElementById('walk').textContent=rand(1,6);
+},4000);
+
+// ---------- INVENTORY ----------
+setInterval(()=>{
+  const rows=document.querySelectorAll("#inventory tbody tr");
+  rows.forEach(r=>{
+    const stock=rand(1,15);
+    let status="OK";
+    if(stock<3)status="Reorder"; else if(stock<6)status="Low";
+    r.children[1].textContent=stock;
+    r.children[2].textContent=status;
+  });
+},6000);
+
+// ---------- STOCKS ----------
+setInterval(()=>{
+  const rows=document.querySelectorAll("#stocks tbody tr");
+  rows.forEach(r=>{
+    const price=(40+Math.random()*200).toFixed(2);
+    const change=(Math.random()*2-1).toFixed(1);
+    const sign=change>=0?"+":"";
+    r.children[1].textContent=`$${price}`;
+    r.children[2].textContent=`${sign}${change}%`;
+  });
+},5000);
+
+// ---------- WEATHER (MOCK) ----------
+setInterval(()=>{
+  const weathers=[
+    "Sunny — 75°F — Light breeze",
+    "Cloudy — 68°F — Humid",
+    "Rainy — 62°F — Wet roads",
+    "Windy — 70°F — Clear skies",
+    "Hot — 89°F — Calm winds"
+  ];
+  document.getElementById('weather').textContent=weathers[rand(0,weathers.length-1)];
+},7000);
+
+// ---------- WORKERS ----------
+setInterval(()=>{
+  const workers=document.querySelectorAll("#workers tbody tr");
+  workers.forEach(w=>{
+    const status=Math.random()>0.5?"In":"Out";
+    w.children[1].textContent=status;
+    w.children[2].textContent=new Date().toLocaleTimeString();
+  });
+},8000);
+
+// ---------- CUSTOMERS ----------
+setInterval(()=>{
+  const statuses=["Waiting","In Service","Completed"];
+  const customers=document.querySelectorAll("#customers tbody tr");
+  customers.forEach(c=>{
+    c.children[2].textContent=statuses[rand(0,2)];
+  });
+},7000);
+
+// ---------- AI FEED ----------
+const feed=document.getElementById('ai-feed');
+const aiEvents=[
+  "Auto-scheduled rim pickup for order #123.",
+  "Checked stock — triggered reorder for caps.",
+  "Updated ShopBoss job status via API mock.",
+  "Sent SMS to Maria T. confirming completion.",
+  "Backed up analytics to cloud (mock)."
+];
+setInterval(()=>{
+  const t=new Date().toLocaleTimeString();
+  const msg=aiEvents[rand(0,aiEvents.length-1)];
+  feed.innerHTML+=`<div>[${t}] ${msg}</div>`;
+  feed.scrollTop=feed.scrollHeight;
+},5000);
+
+// ---------- AI SUMMARY ----------
+setInterval(()=>{
+  const summaries=[
+    "Willie AI: “Revenue trending +7%. Technicians 100% active.”",
+    "Willie AI: “All systems optimal. Weather clear for deliveries.”",
+    "Willie AI: “Inventory auto-sync complete.”",
+    "Willie AI: “Customer queue balanced — no delays.”",
+    "Willie AI: “Energy consumption reduced 4% this shift.”"
+  ];
+  document.getElementById('aiSummary').textContent=summaries[rand(0,summaries.length-1)];
+},8000);
+
+// ---------- CHARTS ----------
+const revChart=new Chart(document.getElementById("revChart"),{
+  type:'line',
+  data:{
+    labels:["Mon","Tue","Wed","Thu","Fri","Sat"],
+    datasets:[{label:"Revenue",data:[6200,6800,7100,7450,7300,7650],
+      borderColor:"#ffd700",backgroundColor:"rgba(255,215,0,0.2)",fill:true,tension:0.4}]
+  },
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+const jobsChart=new Chart(document.getElementById("jobsChart"),{
+  type:'bar',
+  data:{
+    labels:["Mon","Tue","Wed","Thu","Fri","Sat"],
+    datasets:[{label:"Jobs",data:[12,15,14,16,18,20],
+      backgroundColor:"#ffb400"}]
+  },
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+// ---------- CHAT ----------
+const chatLog=document.getElementById('chatLog');
+const input=document.getElementById('chatInput');
+input.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    const msg=e.target.value.trim();if(!msg)return;
+    chatLog.innerHTML+=`<div><b>You:</b> ${msg}</div>`;
+    e.target.value='';
+    setTimeout(()=>{
+      const aiReplies=[
+        "System nominal.",
+        "Weather stable.",
+        "Stock prices refreshed.",
+        "All bays active.",
+        "AI automations running clean."
+      ];
+      chatLog.innerHTML+=`<div><b>Willie:</b> ${aiReplies[rand(0,aiReplies.length-1)]}</div>`;
+      chatLog.scrollTop=chatLog.scrollHeight;
+    },600);
+  }
+});
+</script>
+</body>
+</html>
